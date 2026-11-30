@@ -223,6 +223,7 @@
 
   <!-- test that the LaTeXML version is at most $v -->
   <func:function name="b:oxide">
+    <!-- ltx:resource branch for backward compatibility with BookML v0.31 + latexml-oxide v0.7.6 -->
     <func:result select="boolean(/processing-instruction('latexml')[.='bml-generator=&quot;latexml-oxide&quot;'] | //ltx:resource[@type='text/plain;bml-key=generator' and text() = 'oxide'])"/>
   </func:function>
 

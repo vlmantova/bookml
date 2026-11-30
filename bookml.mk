@@ -408,13 +408,13 @@ $(AUX_DIR)/html/%/index.html: $(AUX_DIR)/xml/%.preprocessed-xml $(BOOKML_DEPS_HT
 	@$(call bml.print.cmd,$(call bml.utils.autovar,$(if $(bml.utils.ifoxide),LATEXML,LATEXMLPOST)) \
 	  --stylesheet=$(if $(wildcard LaTeXML-html5.xsl),LaTeXML-html5.xsl,bookml/XSLT/bookml-html5.xsl) \
 	  $(if $(call bml.utils.autovar,SPLITAT),--splitat=$(call bml.utils.autovar,SPLITAT)) \
-	  $(if $(bml.utils.ifoxide),,--urlstyle=file) --pmml --mathtex \
+	  --urlstyle=file --pmml --mathtex $(if $(bml.utils.ifoxide),--nocache) \
 	  $(call bml.utils.autovar,LATEXMLPOSTFLAGS) $(call bml.utils.autovar,LATEXMLPOSTEXTRAFLAGS) \
-	  $(if $(bml.utils.ifoxide),--xsltparameter=BMLSEARCH=yes,--xsltparameter=BMLSEARCH:yes) --sourcedirectory=. $(LATEXMLPOSTAUTOFLAGS) \
-	  $(if $(bml.utils.ifoxide),,--dbfile=$(AUX_DIR)/latexmlaux/$*.LaTeXML.db) \
+	  --xsltparameter=BMLSEARCH:yes --sourcedirectory=. $(LATEXMLPOSTAUTOFLAGS) \
+	  $(if $(bml.utils.ifoxide),,$(call bml.utils.escapearg,--dbfile=$(AUX_DIR)/latexmlaux/$*.LaTeXML.db)) \
 	  $(call bml.utils.escape3args,--log=$(AUX_DIR)/latexmlaux/$*.latexmlpost.log,--destination=$@,$<))
-	@$(call bml.utils.rm,$(AUX_DIR)/html/$*/LaTeXML.cache)
-	@$(call bml.utils.rm,$(AUX_DIR)/latexmlaux/$*.LaTeXML.db)
+	@$(if $(bml.utils.ifoxide),,$(call bml.utils.rm,$(AUX_DIR)/html/$*/LaTeXML.cache))
+	@$(if $(bml.utils.ifoxide),,$(call bml.utils.rm,$(AUX_DIR)/latexmlaux/$*.LaTeXML.db))
 	@$(call bml.print.cmd,$(PERL) bookml/search_index.pl $(call bml.utils.escapearg,$(AUX_DIR)/html/$*))
 	@$(bml.buildend)
 

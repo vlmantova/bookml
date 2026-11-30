@@ -292,16 +292,21 @@ DefPrimitive('\bml@html@setinline Expanded Expanded', sub {
 });
 
 DefEnvironment('{bml@html@env@} Undigested',
-  '?#inline
-    (<ltx:xmlinlineelem name="#elem" ns="http://www.w3.org/1999/xhtml">#body</ltx:xmlinlineelem>)
-    (<ltx:xmlelem name="#elem" ns="http://www.w3.org/1999/xhtml">#body</ltx:xmlelem>)',
-  ($LaTeXML::VERSION > v0.8.8) ? (afterDigestBegin => sub {
-      my ($stomach, $whatsit) = @_;
-      $whatsit->getProperty('inline') ? $stomach->enterHorizontal : $stomach->leaveHorizontal; }) : (),
+  '<ltx:xmlelem name="#elem" ns="http://www.w3.org/1999/xhtml">#body</ltx:xmlelem>',
+  ($LaTeXML::VERSION > v0.8.8) ? (leaveHorizontal => 1) : (),
   properties => sub {
     my ($stomach, $elem) = @_;
-    $elem = lc(ToString($elem));
-    return (elem => $elem, inline => LookupMapping('bml@html@inline', $elem));
+    return (elem => lc(ToString($elem)));
+  },
+  reversion => ''
+);
+
+DefEnvironment('{bml@html@inlineenv@} Undigested',
+  '<ltx:xmlinlineelem name="#elem" ns="http://www.w3.org/1999/xhtml">#body</ltx:xmlinlineelem>',
+  ($LaTeXML::VERSION > v0.8.8) ? (enterHorizontal => 1) : (),
+  properties => sub {
+    my ($stomach, $elem) = @_;
+    return (elem => lc(ToString($elem)));
   },
   reversion => ''
 );

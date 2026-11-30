@@ -3,8 +3,8 @@ CODETESTS=algorithm2e algorithmic algorithmicx
 SOURCES=tests.tex algorithm2e.tex algorithmic.tex algorithmicx.tex images.tex inline-html.tex listings.tex $(foreach opt,mathjax2 mathjax3 mathjax4 nomathjax,$(MATHSTESTS:=-$(opt).tex))
 SPLITAT=
 
-images_LATEXML=latexml_oxide
-tests_LATEXML=latexml_oxide
+images_LATEXML:=$(if $(findstring oxide,$(notdir $(LATEXML))),$(LATEXML),latexml_oxide)
+tests_LATEXML:=$(if $(findstring oxide,$(notdir $(LATEXML))),$(LATEXML),latexml_oxide)
 
 html:
 -include bookml/bookml.mk

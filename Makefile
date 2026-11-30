@@ -81,7 +81,7 @@ docker-ctx/release.zip: release.zip | docker-ctx/./
 
 TEXLIVE_VERSION=2021
 LATEXML_VERSION=0.8.8
-LATEXMLOXIDE_VERSION=0.7.6
+LATEXMLOXIDE_VERSION=0.8.0
 IS_LATEST=yes
 REF=ghcr.io/vlmantova/bookml
 $(foreach arch,$(ARCHS),$(foreach scheme,$(SCHEMES),docker-build-$(scheme)-$(arch))): docker-build-%: Dockerfile docker-ctx/release.zip

@@ -16,25 +16,25 @@
   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-DefConditional("\\if@bookml", || { true });
+DefConditional("\\if@bookml", |gullet| true);
 
 AppendSearchPath(`bookml/bindings/v${LaTeXMLVersion()}-oxide`);
 
-DefPrimitive("\\bml@at@afterdigest Token Undigested", |cs, body| {
+DefPrimitive("\\bml@at@afterdigest Token Undigested", |stomach, cs, body| {
   let defn = LookupDefinition(cs);
-  defn.pushAfterDigest(|| {
+  defn.pushAfterDigest(|stomach, whatsit| {
     let params = "";
     let args = "";
     for i in 1..=9 {
-      args += "{" + whatsit().argString(i) + "}";
+      args += "{" + ToString(whatsit.getArg(i)) + "}";
       params += "{}";
-    };
-    DefMacro("\\bml@after@digest@tmp" + params, body);
+    }
+    DefMacroI("\\bml@after@digest@tmp", params, ToString(body));
     Digest(TokenizeInternal("\\bml@after@digest@tmp" + args));
   });
 });
 
-LookupDefinition("\\selectfont").pushAfterDigest(|| {
+LookupDefinition("\\selectfont").pushAfterDigest(|stomach, whatsit| {
   let size = ToString(Digest(T_CS("\\f@size")));
   MergeFont(#{ size: parse_float(size) });
   Digest(T_CS("\\size@update"));
@@ -44,12 +44,8 @@ DefMacro("\\LaTeXMLgenerator", "latexml-oxide");
 AtBeginDocument("\\lx@save@parameter{bml-generator}{\\LaTeXMLgenerator}");
 AtBeginDocument("\\lx@save@parameter{bml-generator-version}{\\LaTeXMLversion}");
 
-DefPrimitive("\\bml@init@schema", || RelaxNGSchema("bookml/schema"));
+DefPrimitive("\\bml@init@schema", |stomach| RelaxNGSchema("bookml/schema"));
 
 DefMacro("\\bml@generator@engine", "oxide");
-
-// latexml-oxide 0.7.6 omits processing instructions from split documents!
-// smuggle the generator another way
-RequireResource("", #{ content: "oxide", type: "text/plain;bml-key=generator" });
 
 InputDefinitions("bookml/bookml-init.sty", #{ noltxml: true });

@@ -106,11 +106,11 @@ for my $log (@ARGV) {
 
       if (m/^\(Loading (?:RelaxNG schema from |compiled schema )([^()]+\.(?:model|rng))\.\.\.(?: |$)/) {
         $file = $1;
-      } elsif (m/^\((?:Loading RelaxNG [^()]+|Preparsing Bibliography <Unknown>|Processing (?:content|definitions) (?:Literal String|Anonymous String))\.\.\.(?: |$)/) {
+      } elsif (m/^\((?:Loading RelaxNG [^()]+|Preparsing Bibliography <Unknown>|Processing (?:content|definitions)(?: w\/\@ other)? (?:Literal String|Anonymous String))\.\.\.(?: |$)/) {
         next;
       } elsif (m/^\(Loading ([^())]+)_([a-z0-9]+)\.rs\.\.\.(?: |$)/) {
         next;
-      } elsif (m/^\((?:Processing (?:content|definitions) |Loading |Preparsing Bibliography )([^())]+)\.\.\.(?: |$)/) {
+      } elsif (m/^\((?:Processing (?:content|definitions)(?: w\/\@ other)? |Loading |Preparsing Bibliography )([^())]+)\.\.\.(?: |$)/) {
         $file = $1;
       } else {
         next;

@@ -96,7 +96,7 @@ detect-perl: announce-detect-core
 detect-latexml: announce-detect-core
 	@$(eval latexml_ver:=$$(if $$(bml.utils.ifoxide),$$(word 2,$$(shell $$(LATEXML) --version)),$$(subst $$(bml.utils.closedp),,$$(filter %$$(bml.utils.closedp), \
 	  $$(shell $$(LATEXML) --VERSION 2>&1)))))
-	@$(call bml.print.testver,       LaTeXML,$(if $(bml.utils.ifoxide),0.7.6,0.8.8),$(if $(bml.utils.ifoxide),0.7.6,0.8.8),$(latexml_ver), $(if $(bml.utils.ifoxide),(oxide),(perl)))
+	@$(call bml.print.testver,       LaTeXML,$(if $(bml.utils.ifoxide),0.8.0,0.8.8),$(if $(bml.utils.ifoxide),0.8.0,0.8.8),$(latexml_ver), $(if $(bml.utils.ifoxide),(oxide),(perl)))
 	@:
 detect-latexmk: announce-detect-core
 	@$(call bml.print.testver,       latexmk,,,$(lastword $(shell $(LATEXMK) --version 2>$(bml.utils.null))))

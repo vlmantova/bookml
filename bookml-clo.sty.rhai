@@ -16,20 +16,21 @@
   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-let class = if LookupDefinition("\\bml@class@name") != () { UnTeX(Expand(T_CS("\\bml@class@name"))) } else { "" };
+let class = if IsDefined("\\bml@class@name") { UnTeX(Expand(T_CS("\\bml@class@name"))) } else { "" };
 
 let classes = ["extarticle", "extbook", "extletter", "extproc", "extreport", "a0poster", "aastex", "acmart", "beamer", "elsart", "IEEEtran", "iopart", "JHEP", "JHEP2", "JHEP3", "minimal", "slides", "amsart", "amsbook", "amsproc", "article", "report", "book"];
 
-if ! classes.contains(class) {
+if !classes.contains(class) {
   let class = for cls in classes {
     if LookupBool(cls + ".cls_loaded") {
       break cls;
     }
   };
+  if !defined(class) { class = ""; }
   DefMacro("\\bml@class@name", class);
 }
 
-DefMacro("\\bml@ltxml@dpi", || {
+DefMacro("\\bml@ltxml@dpi", |gullet| {
   let dpi = LookupString("KV@LTXML@dpi");
   return if dpi != "" { dpi } else { "100" };
 });

@@ -1,5 +1,5 @@
-bookml
-gitbook
+/bookml
+/gitbook
 /test-*
 /test/*-nomathjax.tex
 /test/*-mathjax2.tex

@@ -78,7 +78,7 @@ Or you can unpack the [template](https://github.com/vlmantova/bookml/releases/la
 - for autoconverting PDF images to SVG, when using GNU make: [mutool](https://mupdf.readthedocs.io/en/latest/tools/mutool.html) gives the best results, otherwise BookML will try using [pdftocairo](https://poppler.freedesktop.org/), [dvisvgm](https://ctan.org/pkg/dvisvgm), [Inkscape](https://inkscape.org/)
 - if using dvisvgm for PDF to SVG conversions, [Ghostscript](https://www.ghostscript.com/) *before* version 10.01.0, or [dvisvgm](https://ctan.org/pkg/dvisvgm) minimum 3.0 with [mutool](https://mupdf.readthedocs.io/en/1.26.10/tools/mutool.html)
 
-There is also preliminary support for using the much faster [latexml-oxide](https://github.com/dginev/latexml-oxide) (version 0.7.6). This is not documented yet as it is not ready for general use, but testers are welcome. Be warned that the latexml-oxide API is likely to change in backwards incompatible before it stabilizes, so upgrades *will* break your work.
+There is also preliminary support for using the much faster [latexml-oxide](https://github.com/dginev/latexml-oxide) (version 0.8.0). This is not documented yet as it is not ready for general use, but testers are welcome. Be warned that the latexml-oxide API is likely to change in backwards incompatible before it stabilizes, so upgrades *will* break your work.
 
 ### Running locally on your device (calling latexml, latexmlpost, latexmlc directly)
 You can also run BookML as a simple addition to LaTeXML without using make, or if your existing makefile cannot be integrated with the one in BookML. You will lose some functionality, such as conversion of EPS and PDF figures to SVG and SCORM packaging.

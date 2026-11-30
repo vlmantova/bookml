@@ -1,7 +1,7 @@
 ### TeX Live base layers
 ARG TEXLIVE_SCHEME=small
 ARG LATEXML_VERSION=0.8.8
-ARG LATEXMLOXIDE_VERSION=0.7.6
+ARG LATEXMLOXIDE_VERSION=0.8.0
 # freeze Ubuntu version to minimize rebuilds
 FROM ubuntu:26.04@sha256:2260313b31c8c011cd2eebe728008efac1b3982be73eb71348ea2648d2c0e09b AS base
 

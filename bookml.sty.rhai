@@ -16,8 +16,8 @@
   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-if LaTeXMLVersion() != "0.7.6" {
-  Fatal("bookml", LaTeXMLVersion(), "BookML requires latexml-oxide v0.7.6");
+if LaTeXMLVersion() != "0.8.0" {
+  Fatal("bookml", LaTeXMLVersion(), "BookML @VERSION@ requires latexml-oxide v0.8.0");
 }
 
 /*** Version comparison utils
@@ -62,7 +62,7 @@ fn minVersion(ver) {
 
 /*** BookML resources */
 DefPrimitive("\\bml@resources",
-  || {
+  |stomach| {
     let jobname = UnTeX(Expand(T_CS("\\jobname")));
     let style = parse_int(UnTeX(Expand(T_CS("\\bml@style"))));
     let styles = ["none", "plain", "gitbook"];
@@ -205,32 +205,22 @@ fn parseHTMLAfterElem(rawtag) {
   \begin{h:TAG}[attr1=value,attr2] ... \end{h:TAG}
 ***/
 DefPrimitive("\\bml@html@setinline Expanded Expanded",
-  |tag, inline| AssignMapping("bml@html@inline", tag, inline));
-
-DefPrimitive("\\bml@enter@horizontal", || (), #{
-  enterHorizontal: true,
-  reversion: ""
-});
-
-DefPrimitive("\\bml@leave@horizontal", || (), #{
-  leaveHorizontal: true,
-  reversion: ""
-});
+  |stomach, tag, inline| AssignMapping("bml@html@inline", ToString(tag), ToString(inline)));
 
 DefEnvironment("{bml@html@env@} Undigested",
-  "?#inline\
-    (<ltx:xmlinlineelem name='#elem' ns='http://www.w3.org/1999/xhtml'>#body</ltx:xmlinlineelem>)\
-    (<ltx:xmlelem name='#elem' ns='http://www.w3.org/1999/xhtml'>#body</ltx:xmlelem>)",
+  "<ltx:xmlelem name='#elem' ns='http://www.w3.org/1999/xhtml'>#body</ltx:xmlelem>",
   #{
-    afterDigestBegin: || if whatsit().propertyString("inline") != "" {
-      Digest(T_CS("\\bml@enter@horizontal"));
-    } else {
-      Digest(T_CS("\\bml@leave@horizontal"));
-    },
-    properties: |elem| #{
-      elem: elem,
-      inline: LookupMapping("bml@html@inline", elem)
-    },
+    leaveHorizontal: true,
+    properties: |stomach, elem| #{ elem: ToString(elem).to_lower() },
+    reversion: ""
+  }
+);
+
+DefEnvironment("{bml@html@inlineenv@} Undigested",
+  "<ltx:xmlinlineelem name='#elem' ns='http://www.w3.org/1999/xhtml'>#body</ltx:xmlinlineelem>",
+  #{
+    enterHorizontal: true,
+    properties: |stomach, elem| #{ elem: ToString(elem).to_lower() },
     reversion: ""
   }
 );
@@ -238,8 +228,8 @@ DefEnvironment("{bml@html@env@} Undigested",
 DefConstructor("\\bml@html@attr@ Undigested Undigested",
   "?#1(<ltx:xmlattr name='#1' value='#value'/>)",
   #{
-    properties: |name, value| #{
-      value: decodeHTMLEntities(value)
+    properties: |stomach, name, value| #{
+      value: decodeHTMLEntities(ToString(value))
     },
     reversion: ""
   }
@@ -249,20 +239,13 @@ DefConstructor("\\bml@html@attr@ Undigested Undigested",
   \<TAG attr1="value" attr>
 ***/
 DefConstructor("\\bml@html@tag Undigested",
-  |document, rawtag| {
-    let props = document.getProperties();
-    let close = props.close == "true";
-    let elem = props.elem;
+  |document, rawtag, props| {
     let qname = `ltx:xml${props.inline}elem`;
 
-    if !close {
+    if !props.close {
       let parsed = parseHTMLAfterElem(props.afterElem);
 
-      document.openElement(qname);
-      let el = document.getNode();
-
-      el.setAttribute("name", elem);
-      el.setAttribute("ns", "http://www.w3.org/1999/xhtml");
+      document.openElement(qname, #{ name: props.elem, ns: "http://www.w3.org/1999/xhtml" });
 
       for a in parsed.attrs.keys() {
         let attr = document.insertElement("ltx:xmlattr", #{ name: a });
@@ -277,14 +260,17 @@ DefConstructor("\\bml@html@tag Undigested",
     }
   },
   #{
-    afterDigest: || if whatsit().propertyString("close") != "true" {
-      if whatsit().propertyString("inline") != "" {
-        Digest(T_CS("\\bml@enter@horizontal"))
-      } else {
-        Digest(T_CS("\\bml@leave@horizontal"))
+    afterDigest: |stomach, whatsit| {
+      if !whatsit.getProperty("close") {
+        if !!whatsit.getProperty("inline") {
+          stomach.enterHorizontal();
+        } else {
+          stomach.leaveHorizontal();
+        }
       }
     },
-    properties: |rawtag| {
+    properties: |stomach, rawtag| {
+      let rawtag = ToString(rawtag);
       let close = rawtag.starts_with("/");
       if close { rawtag.crop(1); }
 
@@ -298,6 +284,7 @@ DefConstructor("\\bml@html@tag Undigested",
       rawtag.replace("\r", "\n");
 
       let inline = LookupMapping("bml@html@inline", elem);
+      if !defined(inline) { inline = ""; }
 
       return #{
         afterElem: rawtag,
@@ -312,29 +299,22 @@ DefConstructor("\\bml@html@tag Undigested",
 
 /*** Inline HTML via \bmlRawHTML */
 DefConstructor("\\bml@html@raw@ Undigested",
-  |document, rawhtml| {
+  |document, rawhtml, props| {
     let rawhtml = UnTeX(rawhtml);
     // TeX uses carriage return to represent newlines
     rawhtml.replace("\r", "\n");
     let nodes = ParseXML(`<div xmlns='http://www.w3.org/1999/xhtml'>${rawhtml}</div>`);
 
     if nodes.len > 0 {
-      let inPreamble = document.getProperty("inPreamble") == "true";
+      let inPreamble = !!props.inPreamble;
       let qname = if inPreamble { "ltx:resource" } else { "ltx:rawhtml" };
-
-      document.openElement(qname);
-
-      if inPreamble {
-        let el = document.getNode();
-        el.setAttribute("type", "application/xhtml+xml");
-      }
-
+      document.openElement(qname, if inPreamble { #{ type: "application/xhtml+xml" } } else { #{ } });
       document.insertXML(nodes[0].children());
       document.closeElement(qname);
     }
   },
   #{
-    properties: |rawhtml| #{
+    properties: |stomach, rawhtml| #{
       inPreamble: LookupBool("inPreamble")
     },
     reversion: ""
@@ -362,10 +342,10 @@ fn run(exe, args, object, summary) {
   return output;
 }
 
-DefPrimitive("\\bml@notelog Undigested", |line| { NoteLog(line); });
+DefPrimitive("\\bml@notelog Undigested", |stomach, line| NoteLog(ToString(line)));
 
 DefPrimitive("\\bml@image@generate",
-  || {
+  |stomach| {
     let jobname = UnTeX(Expand(T_CS("\\jobname")));
     let source = LookupString("SOURCEFILE");
     let imagescale = UnTeX(Expand(T_CS("\\bml@image@scale")));
@@ -408,19 +388,19 @@ DefPrimitive("\\bml@image@generate",
 );
 
 DefConstructor("\\bml@image@depth Expanded",
-  |document, counter| {
+  |document, counter, props| {
     let depth = LookupMapping("bml@image@depth", ToString(counter));
-    let fsize = parse_float(document.getProperty("fsize"));
+    let fsize = parse_float(props.fsize);
 
-    if depth != "" {
+    if defined(depth) && depth != "" {
       let node = document.findnode("*[last()]", document.getNode());
-      let imagescale = document.getProperty("imagescale");
+      let imagescale = props.imagescale;
 
       node.setAttribute("imagedepth", ((0.5 + parse_float(depth)) * parse_float(imagescale) * 72.27 / 72 / fsize).to_string() + "em");
     }
   },
   #{
-    properties: |counter| #{
+    properties: |stomach, counter| #{
       fsize: UnTeX(Expand(T_CS("\\f@size"))),
       imagescale: UnTeX(Expand(T_CS("\\bml@image@scale")))
     }
@@ -430,13 +410,10 @@ DefConstructor("\\bml@image@depth Expanded",
 /*** Alternative text */
 DefConstructor("\\bmlDescription Semiverbatim",
   |document, text| {
-    let curr = document.getElement();
-    let save = document.getNode();
-    let elem = document.findnode("*[last()]", curr);
-
-    document.setNode(elem);
-    document.setAttribute("description", ToString(text));
-    document.setNode(save);
+    let elem = document.findnode("*[last()]", document.getElement());
+    if defined(elem) {
+      document.setAttribute(elem, "description", ToString(text));
+    }
   },
   #{
     reversion: ""
@@ -446,9 +423,8 @@ DefConstructor("\\bmlDescription Semiverbatim",
 /*** Add class to previous node */
 DefConstructor("\\bmlPlusClass Semiverbatim",
   |document, class| {
-    let curr = document.getElement();
-    let node = document.findnode("*[last()]", curr);
-    if node != () { document.addClass(node, ToString(class)) };
+    let node = document.findnode("*[last()]", document.getElement());
+    if defined(node) { document.addClass(node, ToString(class)); }
   },
   #{
     reversion: ""
@@ -461,7 +437,7 @@ DefConstructor("\\bmlDisableMathJax",
     let elem = document.getElement();
     let eqelem = document.findnode("ancestor-or-self::ltx:equation[1]//ltx:Math", elem);
 
-    if eqelem != () {
+    if defined(eqelem) {
       document.addClass(eqelem, "bml_disable_mathjax");
     }
   },
@@ -482,108 +458,92 @@ let rule = LookupDefinition("\\rule");
 
 // relative the rule sizes
 for def in [vrule, hrule] {
-  def.pushAfterDigest(|| {
+  def.pushAfterDigest(|stomach, whatsit| {
     let fsize = parse_float(UnTeX(Expand(T_CS("\\f@size"))));
     for prop in ["rwidth", "rheight", "rdepth"] {
-      let size = whatsit().propertyString(prop);
-      if size.ends_with("pt") {
-        size.remove("pt");
-        let relsize = parse_float(size) / fsize;
-        whatsit().setProperty(prop, relsize.to_string() + "em");
+      let val = whatsit.getProperty(prop);
+      if defined(val) {
+        let size = ToString(val);
+        if size.ends_with("pt") {
+          size.remove("pt");
+          let relsize = parse_float(size) / fsize;
+          whatsit.setProperty(prop, relsize.to_string() + "em");
+        }
       }
     }
   });
 }
 
-rule.pushAfterDigest(|| {
+rule.pushAfterDigest(|stomach, whatsit| {
   let fsize = parse_float(UnTeX(Expand(T_CS("\\f@size"))));
   for prop in ["width", "height", "offset"] {
-    let size = whatsit().propertyString(prop);
-    if size.ends_with("pt") {
-      size.remove("pt");
-      let relsize = parse_float(size) / fsize;
-      whatsit().setProperty(prop, relsize.to_string() + "em");
+    let val = whatsit.getProperty(prop);
+    if defined(val) {
+      let size = ToString(val);
+      if size.ends_with("pt") {
+        size.remove("pt");
+        let relsize = parse_float(size) / fsize;
+        whatsit.setProperty(prop, relsize.to_string() + "em");
+      }
     }
   }
 });
 
 // add CSS classes
-hrule.pushAfterConstruct(|document| {
-  let props = document.getProperties();
-  if (props["isHorizontalRule"] == () || !props["isHorizontalRule"]) {
+hrule.pushAfterConstruct(|document, whatsit| {
+  if !whatsit.getProperty("isHorizontalRule") {
     let elem = document.findnode("*[last()]", document.getElement());
     document.addClass(elem, "bml_hrule");
   }
 });
 
-vrule.pushAfterConstruct(|document| {
-  let props = document.getProperties();
-  if ((props["invisible"] == () || !props["invisible"]) &&
-      (props["isVerticalRule"] == () || !props["isVerticalRule"])) {
+vrule.pushAfterConstruct(|document, whatsit| {
+  if !whatsit.getProperty("invisible") && !whatsit.getProperty("isVerticalRule") {
     let elem = document.findnode("*[last()]", document.getElement());
-    document.addClass(elem, "bml_hrule");
+    document.addClass(elem, "bml_vrule");
   }
 });
 
 // \hrule switches to vertical mode: close the parent ltx:p element, unconditionally
-hrule.pushBeforeConstruct(|document| {
+hrule.pushBeforeConstruct(|document, whatsit| {
   document.floatToElement("ltx:block");
 });
 
 // \vrule switches to horizontal mode: open an inline content (see \hbox for reference)
-vrule.pushBeforeConstruct(|document| {
+vrule.pushBeforeConstruct(|document, whatsit| {
   // force opening an inline context
   let text = document.insertElement("ltx:text");
   document.removeNode(text);
 });
 
-AtBeginDocument("\\bml@fix@algo");
-
-DefPrimitive("\\bml@fix@algo",
-  || {
-    if (LookupDefinition("\\lx@algo@rule") != ()) {
-      DefConstructor("\\lx@algo@rule", "<ltx:rule class='bml_vrule bml_algo_rule' />");
-    }
-  },
-  #{
-    reversion: ""
+AtBeginDocument(|| {
+  if defined(LookupDefinition("\\lx@algo@rule")) {
+    DefConstructor("\\lx@algo@rule", "<ltx:rule class='bml_vrule bml_algo_rule' />");
   }
-);
+});
 
 /*** Framed boxes */
 fn addClassToCtor(def, class) {
-  if def != () {
-    def.pushAfterConstruct(|document| {
+  if defined(def) {
+    def.pushAfterConstruct(|document, whatsit| {
       let elem = document.findnode("*[last()]", document.getElement());
       document.addClass(elem, class);
     });
   }
 }
 
-let framebox = LookupDefinition("\\@framebox");
-let boxedtext = LookupDefinition("\\boxed@text");
-let fcolorbox = LookupDefinition("\\fcolorbox");
-
-DefPrimitive("\\bml@fix@framedboxes",
-  || {
-    addClassToCtor(framebox, "bml_framebox");
-    addClassToCtor(boxedtext, "bml_framebox");
-    addClassToCtor(fcolorbox, "bml_framebox");
-  },
-  #{
-    reversion: ""
-  }
-);
-
-AtBeginDocument("\\bml@fix@framedboxes");
+AtBeginDocument(|| {
+  addClassToCtor(LookupDefinition("\\@framebox"), "bml_framebox");
+  addClassToCtor(LookupDefinition("\\boxed@text"), "bml_framebox");
+  addClassToCtor(LookupDefinition("\\fcolorbox"), "bml_framebox");
+});
 
 /* save type of alignment (intended for multline) */
 let alignment = LookupDefinition("\\lx@begin@alignment");
-alignment.pushAfterConstruct(|document| {
-  let curr = document.getElement();
-  let elem = document.findnode("*[last()]", curr);
+alignment.pushAfterConstruct(|document, whatsit| {
+  let elem = document.findnode("*[last()]", document.getElement());
   let name = elem.getAttribute("name");
-  if name != "" {
+  if !!name {
     document.addClass(elem, `bml_alignment_${name}`);
   }
 });

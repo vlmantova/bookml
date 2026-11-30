@@ -168,9 +168,9 @@
     \bml@html@setinline{#1}{#2}%
     \ifcsname h:#1\endcsname\else%
       \newenvironment{h:#1}%
-        {\begin{bml@html@env@}{#1}%
+        {\begin{bml@html@#2env@}{#1}%
           \@ifnextchar[{\bml@html@beginvrb\bml@html@attrs}{}}%
-        {\end{bml@html@env@}}%
+        {\end{bml@html@#2env@}}%
     \fi}
   \gdef\bml@html@attrs[#1]{%
     \edef\@tempa{#1}%
@@ -219,7 +219,7 @@ strong,sub,summary,sup,svg,template,textarea,time,u,tt,var,video,wbr}
   \long\gdef\bmlRawHTML{%
     \bml@html@beginvrb%
     \bml@html@raw}
-  \gdef\bml@html@raw#1{%
+  \long\gdef\bml@html@raw#1{%
     \edef\@tempa{#1}%
     \expandafter\bml@html@raw@\expandafter{\@tempa}\bml@html@endvrb}
 \else
@@ -244,7 +244,7 @@ strong,sub,summary,sup,svg,template,textarea,time,u,tt,var,video,wbr}
   \gdef\bml@image@env@replace#1{%
     \edef\bml@image@env@name{#1}%
     \bml@image@env@findend}
-  \gdef\bml@image@env@findend#1\end{%
+  \long\gdef\bml@image@env@findend#1\end{%
     \bml@image@env@maybeclose}
   \gdef\bml@image@env@maybeclose#1{%
     \def\@tempa{#1}%
